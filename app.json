@@ -34,6 +34,17 @@
         }
       ],
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a2f4a99a-9c5b-4df4-a2a1-364cd26f5e32"
+      }
+    },
+    "owner": "shockwave_575"
   }
 }
