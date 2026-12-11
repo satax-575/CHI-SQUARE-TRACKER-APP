@@ -47,8 +47,18 @@ function RootNavigator() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontWeight: '700' },
       }}
-    />
+    >
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="updates/create" options={{ headerShown: true, title: 'New Update' }} />
+      <Stack.Screen name="updates/edit/[id]" options={{ headerShown: true, title: 'Edit Update' }} />
+      <Stack.Screen name="issues/create" options={{ headerShown: true, title: 'Report Issue' }} />
+    </Stack>
   );
 }
 

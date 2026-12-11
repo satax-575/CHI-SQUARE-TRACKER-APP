@@ -1,18 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from 'expo-router';
-import { useLayoutEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation, useRouter } from 'expo-router';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { AppButton } from '../../components/AppButton';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorState } from '../../components/ErrorState';
+import { FormErrorBanner } from '../../components/FormErrorBanner';
+import { IssueCard } from '../../components/IssueCard';
+import { LoadingState } from '../../components/LoadingState';
+import { UpdateCard } from '../../components/UpdateCard';
 import { colors, radii, spacing } from '../../constants/colors';
 import { useAuth } from '../../providers/AuthProvider';
+import { listMyIssues } from '../../services/issuesService';
+import { listMyUpdates } from '../../services/updatesService';
+import { usePaginatedList } from '../../src/hooks/usePaginatedList';
+import { confirmDeleteUpdate } from '../../src/utils/confirmDeleteUpdate';
 
 export default function MyWorkScreen() {
   const { profile, signOut } = useAuth();
   const navigation = useNavigation();
+  const router = useRouter();
+  const [section, setSection] = useState('updates');
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(null);
+
+  const updatesList = usePaginatedList(listMyUpdates);
+  const issuesList = usePaginatedList(listMyIssues);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -46,26 +68,148 @@ export default function MyWorkScreen() {
     setMenuOpen(false);
   }
 
+  const handleDeleteUpdate = useCallback(
+    (id) => {
+      confirmDeleteUpdate(id, updatesList.refresh);
+    },
+    [updatesList.refresh]
+  );
+
+  const activeList = section === 'updates' ? updatesList : issuesList;
+
+  function renderSectionContent() {
+    if (activeList.loading && activeList.items.length === 0) {
+      return (
+        <LoadingState
+          message={section === 'updates' ? 'Loading your updates...' : 'Loading your issues...'}
+        />
+      );
+    }
+
+    if (activeList.error && activeList.items.length === 0) {
+      return (
+        <ErrorState
+          title="Could not load data"
+          message={activeList.error}
+          onRetry={activeList.retry}
+        />
+      );
+    }
+
+    return (
+      <View style={styles.listWrap}>
+        {activeList.error && activeList.items.length > 0 ? (
+          <View style={styles.bannerWrap}>
+            <FormErrorBanner message={activeList.error} onRetry={activeList.retry} />
+          </View>
+        ) : null}
+
+        <FlatList
+          key={section}
+          data={activeList.items}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) =>
+            section === 'updates' ? (
+              <UpdateCard
+                update={item}
+                canEdit
+                canDelete
+                onEdit={() => router.push(`/updates/edit/${item.id}`)}
+                onDelete={() => handleDeleteUpdate(item.id)}
+              />
+            ) : (
+              <IssueCard issue={item} />
+            )
+          }
+          contentContainerStyle={
+            activeList.items.length === 0 ? styles.emptyContainer : styles.listContent
+          }
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          refreshing={activeList.refreshing}
+          onRefresh={activeList.refresh}
+          onEndReached={activeList.loadMore}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            activeList.loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={colors.accent} />
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            section === 'updates' ? (
+              <EmptyState
+                title="No updates yet"
+                message="Your posted progress updates will appear here."
+                actionLabel="New update"
+                onAction={() => router.push('/updates/create')}
+              />
+            ) : (
+              <EmptyState
+                title="No reported issues"
+                message="Issues you report for the team will appear here."
+                actionLabel="Report issue"
+                onAction={() => router.push('/issues/create')}
+              />
+            )
+          }
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {profile ? (
-        <View style={styles.profileCard}>
-          <View style={styles.profileInfo}>
-            <Text style={styles.name}>{profile.full_name}</Text>
-            <Text style={styles.email}>{profile.email}</Text>
+      <View style={styles.topSection}>
+        {profile ? (
+          <View style={styles.profileCard}>
+            <View style={styles.profileInfo}>
+              <Text style={styles.name}>{profile.full_name}</Text>
+              <Text style={styles.email}>{profile.email}</Text>
+            </View>
+            <View style={styles.roleBadge}>
+              <Text style={styles.roleText}>
+                {profile.role === 'admin' ? 'Admin' : 'Member'}
+              </Text>
+            </View>
           </View>
-          <View style={styles.roleBadge}>
-            <Text style={styles.roleText}>
-              {profile.role === 'admin' ? 'Admin' : 'Member'}
-            </Text>
-          </View>
-        </View>
-      ) : null}
+        ) : null}
 
-      <EmptyState
-        title="My Work"
-        message="Your recent updates and reported issues will appear here in Day 2."
-      />
+        <View style={styles.segmentedControl} accessibilityRole="tablist">
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: section === 'updates' }}
+            onPress={() => setSection('updates')}
+            style={[styles.segment, section === 'updates' && styles.segmentActive]}
+          >
+            <Text
+              style={[
+                styles.segmentLabel,
+                section === 'updates' && styles.segmentLabelActive,
+              ]}
+            >
+              My updates
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: section === 'issues' }}
+            onPress={() => setSection('issues')}
+            style={[styles.segment, section === 'issues' && styles.segmentActive]}
+          >
+            <Text
+              style={[
+                styles.segmentLabel,
+                section === 'issues' && styles.segmentLabelActive,
+              ]}
+            >
+              My reported issues
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {renderSectionContent()}
 
       <Modal
         visible={menuOpen}
@@ -106,8 +250,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  topSection: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+    gap: spacing.md,
   },
   menuButton: {
     width: 44,
@@ -150,6 +298,54 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: colors.accent,
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
+    padding: 4,
+    gap: 4,
+  },
+  segment: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  segmentActive: {
+    backgroundColor: colors.surface,
+  },
+  segmentLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  segmentLabelActive: {
+    color: colors.text,
+  },
+  listWrap: {
+    flex: 1,
+  },
+  bannerWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xs,
+  },
+  listContent: {
+    padding: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxl,
+  },
+  emptyContainer: {
+    flexGrow: 1,
+  },
+  separator: {
+    height: spacing.md,
+  },
+  footerLoader: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
   },
   modalBackdrop: {
     flex: 1,

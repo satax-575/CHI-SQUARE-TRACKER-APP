@@ -1,5 +1,13 @@
 import { supabase } from '../lib/supabase';
 
+export async function getCurrentUserId() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data?.session?.user?.id) {
+    throw new Error('Your session expired. Please sign in again.');
+  }
+  return data.session.user.id;
+}
+
 export async function getProfileById(userId) {
   const { data, error } = await supabase
     .from('profiles')
