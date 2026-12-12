@@ -27,17 +27,18 @@ export function mapServiceError(error, fallback = 'Something went wrong. Please 
     code === '42501' ||
     error.status === 403 ||
     message.includes('permission denied') ||
-    message.includes('row-level security')
+    message.includes('row-level security') ||
+    message.includes('membership required')
   ) {
     return 'You do not have permission to perform this action.';
   }
 
-  if (code === '23514' || code === '23502' || code === '22001' || code === 'P0001') {
-    return 'Please check your input and try again.';
+  if (code === 'PGRST116' || message.includes('issue not found')) {
+    return 'This item could not be found.';
   }
 
-  if (code === 'PGRST116') {
-    return 'This item could not be found.';
+  if (code === '23514' || code === '23502' || code === '22001' || code === 'P0001') {
+    return 'Please check your input and try again.';
   }
 
   return fallback;

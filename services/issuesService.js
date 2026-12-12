@@ -21,16 +21,31 @@ function normalizeIssue(row) {
   };
 }
 
-export async function listIssues({ page = 0, pageSize = 20 } = {}) {
+export async function listIssues({
+  page = 0,
+  pageSize = 20,
+  status = 'all',
+  priority = 'all',
+} = {}) {
   try {
     const from = page * pageSize;
     const to = from + pageSize - 1;
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('issues')
       .select(ISSUE_SELECT)
       .order('created_at', { ascending: false })
       .range(from, to);
+
+    if (status && status !== 'all') {
+      query = query.eq('status', status);
+    }
+
+    if (priority && priority !== 'all') {
+      query = query.eq('priority', priority);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       throw error;
@@ -67,6 +82,24 @@ export async function listMyIssues({ page = 0, pageSize = 20 } = {}) {
   }
 }
 
+export async function getIssueById(id) {
+  try {
+    const { data, error } = await supabase
+      .from('issues')
+      .select(ISSUE_SELECT)
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+
+    return data ? normalizeIssue(data) : null;
+  } catch (error) {
+    throw new Error(mapServiceError(error, 'Unable to load issue details.'));
+  }
+}
+
 export async function createIssue({ title, description, category, priority }) {
   try {
     const userId = await getCurrentUserId();
@@ -92,5 +125,48 @@ export async function createIssue({ title, description, category, priority }) {
     return normalizeIssue(data);
   } catch (error) {
     throw new Error(mapServiceError(error, 'Unable to create issue.'));
+  }
+}
+
+export async function updateIssue(id, { title, description, category, priority }) {
+  try {
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
+      category,
+      priority,
+    };
+
+    const { data, error } = await supabase
+      .from('issues')
+      .update(payload)
+      .eq('id', id)
+      .select(ISSUE_SELECT)
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    return normalizeIssue(data);
+  } catch (error) {
+    throw new Error(mapServiceError(error, 'Unable to update issue.'));
+  }
+}
+
+export async function setIssueStatus(id, status) {
+  try {
+    const { data, error } = await supabase.rpc('set_issue_status', {
+      p_issue_id: id,
+      p_status: status,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  } catch (error) {
+    throw new Error(mapServiceError(error, 'Unable to update issue status.'));
   }
 }

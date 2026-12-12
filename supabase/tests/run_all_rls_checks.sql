@@ -230,6 +230,26 @@ BEGIN
         'no', 30, 'name', 'Admin cannot see inactive member profile',
         'role', 'authenticated', 'sub', v_admin_id, 'mode', 'select_count', 'expected', '0 rows', 'cnt', 0,
         'sql', format('SELECT id FROM public.profiles WHERE id = %L', v_inactive_id)
+      ),
+      jsonb_build_object(
+        'no', 31, 'name', 'Anon cannot select from team_overview',
+        'role', 'anon', 'sub', NULL, 'mode', 'error', 'expected', 'ERROR',
+        'sql', 'SELECT id FROM public.team_overview'
+      ),
+      jsonb_build_object(
+        'no', 32, 'name', 'Active member sees only active members in team_overview',
+        'role', 'authenticated', 'sub', v_member1_id, 'mode', 'select_count', 'expected', '3 rows', 'cnt', 3,
+        'sql', format('SELECT id FROM public.team_overview WHERE id IN (%L, %L, %L, %L)', v_admin_id, v_member1_id, v_member2_id, v_inactive_id)
+      ),
+      jsonb_build_object(
+        'no', 33, 'name', 'Inactive user sees 0 rows in team_overview',
+        'role', 'authenticated', 'sub', v_inactive_id, 'mode', 'select_count', 'expected', '0 rows', 'cnt', 0,
+        'sql', 'SELECT id FROM public.team_overview'
+      ),
+      jsonb_build_object(
+        'no', 34, 'name', 'Inactive profile does not appear in team_overview for admin',
+        'role', 'authenticated', 'sub', v_admin_id, 'mode', 'select_count', 'expected', '0 rows', 'cnt', 0,
+        'sql', format('SELECT id FROM public.team_overview WHERE id = %L', v_inactive_id)
       )
     );
 

@@ -118,7 +118,10 @@ export default function MyWorkScreen() {
                 onDelete={() => handleDeleteUpdate(item.id)}
               />
             ) : (
-              <IssueCard issue={item} />
+              <IssueCard
+                issue={item}
+                onPress={() => router.push(`/issues/${item.id}`)}
+              />
             )
           }
           contentContainerStyle={

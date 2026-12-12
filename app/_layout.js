@@ -58,6 +58,8 @@ function RootNavigator() {
       <Stack.Screen name="updates/create" options={{ headerShown: true, title: 'New Update' }} />
       <Stack.Screen name="updates/edit/[id]" options={{ headerShown: true, title: 'Edit Update' }} />
       <Stack.Screen name="issues/create" options={{ headerShown: true, title: 'Report Issue' }} />
+      <Stack.Screen name="issues/[id]" options={{ headerShown: true, title: 'Issue Detail' }} />
+      <Stack.Screen name="issues/edit/[id]" options={{ headerShown: true, title: 'Edit Issue' }} />
     </Stack>
   );
 }

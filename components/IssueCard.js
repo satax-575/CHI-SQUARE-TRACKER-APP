@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing } from '../constants/colors';
 import { ISSUE_CATEGORIES } from '../constants/status';
 import { formatRelativeTime } from '../src/utils/date';
@@ -9,11 +9,11 @@ const CATEGORY_LABELS = Object.fromEntries(
   ISSUE_CATEGORIES.map((item) => [item.value, item.label])
 );
 
-export function IssueCard({ issue }) {
+export function IssueCard({ issue, onPress }) {
   const categoryLabel = CATEGORY_LABELS[issue.category] || issue.category;
 
-  return (
-    <View style={styles.card}>
+  const content = (
+    <>
       <Text style={styles.title}>{issue.title}</Text>
 
       <View style={styles.badgesRow}>
@@ -28,8 +28,22 @@ export function IssueCard({ issue }) {
         <Text style={styles.metaText}>{issue.reporter_name}</Text>
         <Text style={styles.metaText}>{formatRelativeTime(issue.created_at)}</Text>
       </View>
-    </View>
+    </>
   );
+
+  if (onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+
+  return <View style={styles.card}>{content}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -40,6 +54,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  pressed: {
+    backgroundColor: colors.surfaceMuted,
   },
   title: {
     fontSize: 16,
